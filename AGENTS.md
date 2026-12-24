@@ -79,6 +79,6 @@ If you change the checker or its rules, run `tests\test_checker.py` with the sam
 
 - The checker reads code. It does not run the game. It knows functions and constants, but not models, sounds or effects. Say "passes the checker", never "works in the game", unless the person tried it.
 - Many old functions have no known first build. A clean check for a very early build means "nothing known is wrong", not "everything exists".
-- Name the build range you wrote for, and anything marked `unverified` that you used. For GMod 9 always say that `ModInfo.txt` is a guess, and name functions that no real script uses (no mark in the "Seen" column of `docs/gmod9-functions.md`).
+- Name the build range you wrote for, and anything marked `unverified` that you used. For GMod 9 also name functions that no real script uses (no mark in the "Seen" column of `docs/gmod9-functions.md`).
 - Do not download old game builds, and do not change the person's Steam or GMod folders, unless they ask for it.
 - Modern linters such as glualint call `self.Entity`, `self.Weapon`, `self.Owner` and `SetNetworkedInt` outdated. Ignore that here.

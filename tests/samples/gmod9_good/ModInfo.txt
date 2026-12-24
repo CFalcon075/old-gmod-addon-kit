@@ -1,4 +1,16 @@
+// Every key that was found in real files.
 "ModInfo"
 {
-	"name"	"Sample"
+	"name"			"Sample"
+	"version"		"1.0"
+	"author_name"	"Me"
+	"author_email"	""
+	"icon"			"gmod/mod_icon_sample"
+	"description"	"Holds every key."
+
+	"requires"
+	{
+		"gfc"			"240"
+		"searchpath"	"cstrike"
+	}
 }

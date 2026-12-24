@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -171,6 +172,31 @@ class Gmod9(unittest.TestCase):
         self.assertEqual(1, len(found), found)
         self.assertIn("Clip size -1", found[0])
 
+    def test_mod_info(self):
+        def messages(text):
+            with tempfile.TemporaryDirectory() as folder:
+                (Path(folder) / "ModInfo.txt").write_text(text, encoding="utf-8")
+                return [p.message for p in problems(Path(folder), "9")]
+
+        self.assertEqual([], messages('// a comment\n"ModInfo"\n{\n\t"name"\t"X"\n\t"requires"\n\t{\n\t\t"gfc"\t"240"\n\t}\n}'))
+        found = messages('"ModInfo"\n{\n\t"name"\t"X"\n\t"author"\t"Me"\n\t"up_date"\t"1"\n}')
+        self.assertEqual(2, len(found), found)
+        self.assertIn('Write "author_name"', found[0])
+        self.assertIn("Leave it out", found[1])
+        self.assertIn('"name" line is missing', messages('"ModInfo"\n{\n}')[0])
+        for broken in ("", '"AddonInfo"\n{\n\t"name"\t"X"\n}', '"ModInfo"\n{\n\t"name"\t"X\n}'):
+            self.assertIn("Not valid", messages(broken)[0])
+
+    def test_short_path_of_a_weapon(self):
+        """Real gamemodes write "my_pack/weapon_x" instead of "weapons/my_pack/weapon_x.lua"."""
+        with tempfile.TemporaryDirectory() as folder:
+            shutil.copytree(TEMPLATES / "gmod9_template", folder, dirs_exist_ok=True)
+            script = Path(folder) / "lua/init/gmod9_template.lua"
+            for path, wrong in {"weapons/gmod9_template/weapon_template.lua": 0, "gmod9_template/weapon_template": 0,
+                                "weapons/gmod9_template/weapon_template": 0, "gmod9_template/weapon_other": 1}.items():
+                script.write_text(f'_PlayerGiveSWEP( 1, "{path}" )', encoding="utf-8")
+                self.assertEqual(wrong, len(problems(Path(folder), "9")), path)
+
     def test_mod_folder_with_a_later_target(self):
         found = problems(TEMPLATES / "gmod9_template", "12")
         self.assertTrue(any(p.file == "info.txt" and "ModInfo.txt is for GMod 9" in p.message for p in found))
@@ -243,6 +269,14 @@ class Builds(unittest.TestCase):
         self.assertEqual([], check_code("notification.AddLegacy( 'a', 1, 2 )", "12"))
         self.assertIn("those of v139 do", check_code("notification.AddLegacy( 'a', 1, 2 )", "v111")[0])
         self.assertEqual([], check_code("file.CreateDir( 'my_mod' ) local a = AngleRand()", "v111"))
+
+    def test_wiremod_is_optional(self):
+        self.assertIn("nil without it", check_code('Wire_TriggerOutput( ent, "Out", 1 )')[0])
+        self.assertEqual([], check_code('if ( Wire_TriggerOutput ) then\n\tWire_TriggerOutput( ent, "Out", 1 )\nend'))
+
+    def test_numpad_takes_the_key_in_a_table(self):
+        self.assertIn("{ key }", check_code("numpad.Activate( ply, 5 )")[0])
+        self.assertEqual([], check_code("numpad.Activate( ply, nil, { 5 }, 1 )"))
 
     def test_accessor_functions_are_known(self):
         self.assertEqual([], check_code("AccessorFunc( PANEL, 'm_Big', 'Bigness' ) function PANEL:Init() self:SetBigness( 1 ) self:GetBigness() end"))

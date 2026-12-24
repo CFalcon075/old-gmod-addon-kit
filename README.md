@@ -18,7 +18,7 @@ The agent reads its instructions by itself, copies a template, writes the add-on
 
 | Version | What you can make | How good the sources are |
 |---|---|---|
-| **GMod 9** (2005) | Weapons, server scripts, gamemodes. There were no scripted entities or tools, and no Lua on the player's side | Good for the functions: two lists that agree, and real scripts of the time. Weak for packing: nobody shows a complete `ModInfo.txt`, so that file is a guess |
+| **GMod 9** (2005) | Weapons, server scripts, gamemodes. There were no scripted entities or tools, and no Lua on the player's side | Good: the game's own Lua files and mod folders, two lists of functions that agree, and more than 100 other real scripts of the time |
 | **GMod 10** (2006–2007) | Weapons, entities, tools, effects, gamemodes | Good from build v15 on. Before that partly a guess |
 | **GMod 11** (2008–2010) | The same, and better menus | Good |
 | **GMod 12** (2010–2012) | The same | Best: the files of two real GMod 12 builds (v111 and v139), changelogs, the old wiki, and 1,210 real Toybox scripts |
@@ -94,7 +94,7 @@ Do not install anything from `tests\samples\bad` or `tests\samples\gmod9_bad`. T
 
 ## Old add-ons to look at
 
-These places are for you to browse by hand:
+The best places with real code, what each is good for and its licence are in [docs/sources.md](docs/sources.md). These two are for you to browse by hand:
 
 - [gmods.org](https://gmods.org): a copy of the old garrysmod.org. It blocks automatic tools, so an AI agent cannot open it for you.
 - [gm9.frag-net.com](https://gm9.frag-net.com): files for GMod 9.
@@ -105,10 +105,11 @@ Old scripts can be harmful. Read them, or let an agent read them, before you put
 
 **Tested:**
 
-- The checker has 49 tests of its own, and all pass.
+- The checker has 53 tests of its own, and all pass.
 - All templates and the Bounce Pad Kit pass the checker without a message, on the first and last build they are made for.
 - The checker also read 1,210 real Toybox scripts for GMod 12. About 87 of 100 gave no message at all, so false alarms are rare.
 - The function lists and rules were compared with the files of two real GMod 12 builds, v111 and v139. Two wrong rules were found and corrected. The checker now finds no error in the game's own scripts of v139.
+- The checker read 212 real GMod 9 files, half of them from the game itself. It knew every function in them that really exists.
 - The list of 2,258 constants (such as `ACT_VM_RELOAD`) comes from the files of v139 and, for GMod 10, from wiki pages of December 2006.
 - Both skill copies work from their own folder, and the two copy commands above were tried on an empty test folder.
 - Two AI agents that knew nothing but the skill made a GMod 9 weapon and moved a GMod 13 weapon to GMod 10 and 12. Both results pass the checker. What they found unclear was corrected.
