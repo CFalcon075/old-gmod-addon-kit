@@ -1,0 +1,1 @@
+-- weapons must be inside lua/

@@ -1,0 +1,7 @@
+"AddonInfo"
+{
+	"name"	"Old style add-on"
+	"version"	"1.0"
+	"author_name"	"Test"
+	"info"	"Sample for the checker tests."
+}

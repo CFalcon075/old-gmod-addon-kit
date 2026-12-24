@@ -1,0 +1,4 @@
+"gmod13_gamemode"
+{
+	"base"	"sandbox"
+}
