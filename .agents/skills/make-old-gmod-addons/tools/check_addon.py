@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # keep this folder tidy
 from gmod9_checker import Gmod9Checker, is_mod_folder, load_names  # noqa: E402
-from lua_reader import KEYWORDS, MOST_PROBLEMS, LuaFile, Report, calls_with_position, calls_with_string, scripts  # noqa: E402
+from lua_reader import KEYWORDS, MOST_PROBLEMS, LuaFile, Report, calls_with_position, calls_with_string, has_file, scripts  # noqa: E402
 
 DATA = Path(__file__).resolve().parent / "data"
 LAST_BUILD = {"10": 32, "11": 82, "12": 142}  # last build of each version, from the archive.flatgrass.net timeline
@@ -596,7 +596,7 @@ class Checker(Report):
             for call in ("include", "AddCSLuaFile"):
                 for i, text in calls_with_position(f, call):
                     text = text.replace("\\", "/").lstrip("/")
-                    if not any((base / text).is_file() for base in (here, root / "lua", root)):
+                    if not any(has_file(base, text) for base in (here, root / "lua", root)):
                         level = "ERROR" if "/" not in text or text.startswith("lua/") else "WARNING"
                         self.add(level, f, f.tokens[i].line, f'{call}( "{text}" ): no such file in this add-on. The path starts at this file\'s folder or at lua/.')
             if name.startswith("lua/autorun/client/") or name.startswith("lua/autorun/cl_"):

@@ -1,5 +1,6 @@
 """Reads Lua files for the checkers: splits them into words and finds calls, arguments and strings."""
 
+import os
 import re
 from collections import namedtuple
 
@@ -118,6 +119,12 @@ class LuaFile:
         while self.is_name(i) or self.text(i) in (".", ":"):
             i += 1
         return [self.text(p[0]) for p in self.args(i)]
+
+
+def has_file(folder, path):
+    """Is this file in the add-on? A script says the path, so it can be anything. Without its first slashes, because //name/x would ask the computer
+    with that name. And not Path.is_file(), which stops with an error for some paths up to Python 3.13, for example for very long ones."""
+    return os.path.isfile(folder / path.replace("\\", "/").lstrip("/"))
 
 
 def scripts(folder, pattern="*.lua"):

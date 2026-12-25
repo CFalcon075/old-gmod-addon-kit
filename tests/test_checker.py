@@ -6,6 +6,7 @@
 import contextlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
@@ -363,13 +365,14 @@ class Reading(unittest.TestCase):
 
     def test_code_that_repeats_one_thing(self):
         """Somebody who wants to keep a program busy writes such files. Twice as much code may take twice as long, but not four times."""
-        for piece, times in (("[", 200_000), ("[[", 100_000), ("[=[", 100_000), ("--[[\n", 100_000), ("/*\n", 100_000), ('\\"', 100_000), ("\\'", 100_000), ("(", 100_000), ("f( ", 50_000),
+        for piece, times, *target in (("[", 200_000), ("[[", 100_000), ("[=[", 100_000), ("--[[\n", 100_000), ("/*\n", 100_000), ('\\"', 100_000), ("\\'", 100_000), ("(", 100_000), ("f( ", 50_000),
                              ("timer.Simple( ", 20_000), ("x:SetColor( ", 20_000), ("function ", 50_000), ("function a( ", 20_000), ("AccessorFunc( ", 20_000), ("a, ", 50_000), ("( a, ", 50_000),
                              ("F%d() ", 50_000), ("x:F%d() ", 50_000), ("ACT_X%d ", 50_000), ("a b,", 50_000), ("a b,\n", 50_000), ("a,b.c,", 30_000),
-                             ("local x%d = EffectData() y:SetColor( c ) ", 10_000), ("function SWEP.F%d() end self:GetPos() ", 10_000)):
+                             ("local x%d = EffectData() y:SetColor( c ) ", 10_000), ("function SWEP.F%d() end self:GetPos() ", 10_000, "v10"),
+                             ("a%d = 1 x.b = 1 z.b() ", 40_000, "9"), ('HookEvent( "eventPlayerSay", function() ', 10_000, "9")):
             with self.subTest(piece=piece):
                 start = time.perf_counter()
-                check_code("".join(piece.replace("%d", str(n)) for n in range(times)), "v10" if "SWEP" in piece else "12")
+                check_code("".join(piece.replace("%d", str(n)) for n in range(times)), *target)
                 self.assertLess(time.perf_counter() - start, 15)
 
     def test_info_file_of_empty_lines(self):
@@ -388,6 +391,20 @@ class Reading(unittest.TestCase):
             (Path(folder) / "lua/autorun/x.lua/in_it.lua").write_text("SomethingUnknown()")
             for target in ("9", "10", "12"):
                 self.assertTrue(any(p.file == "lua/autorun/x.lua/in_it.lua" for p in problems(folder, target)), target)
+
+    def test_it_looks_only_into_the_addon(self):
+        r"""\\name\folder is a place on the computer with that name, and Windows tells that computer who asks. Some versions of Python stop at very long names."""
+        calls = ('include( "%s" )', 'AddCSLuaFile( "%s" )', '_OpenScript( "%s" )', '_PlayerGiveSWEP( 1, "%s" )')
+        asked, isfile = [], os.path.isfile
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "lua/init/x.lua"
+            script.parent.mkdir(parents=True)
+            script.write_text("\n".join(call % path for call in calls for path in ("//name/x.lua", r"\\\\name\\x.lua", "x" * 5000)))
+            with mock.patch("os.path.isfile", lambda path: asked.append(Path(path)) or Path(folder) in (Path(path), *Path(path).parents) and isfile(path)):
+                for target, text in ("9", "is not in this add-on"), ("12", "no such file in this add-on"):
+                    self.assertEqual(6, sum(text in p.message for p in problems(folder, target)))
+        self.assertGreater(len(asked), 18)
+        self.assertEqual([], [p for p in asked if Path(folder) not in (p, *p.parents)])
 
     def test_long_names_and_long_lists_are_cut(self):
         found = check_code("X" * 100_000 + "()")
