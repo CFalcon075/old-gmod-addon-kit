@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -345,6 +346,22 @@ class Reading(unittest.TestCase):
         self.assertIn("never closed", check_code("if a then")[0])
         self.assertIn("does not match", check_code("if a then end end")[0])
         self.assertIn("never closed", check_code("a( { 1, 2 }")[0])
+
+    def test_unfinished_code_is_no_problem(self):
+        for code in ('x:NetworkVar( "String", )', "timer.Simple( , )", "hook.Add( ", "function", "function(", "x = y:GetColor( ,", "function ENT:NetworkVar(", 'umsg.PoolString( "', "--[[", "[==[ ]=]", "\"\\\n", ")))", "end end ("):
+            with self.subTest(code=code):
+                check_code(code)
+                check_code(code, "9")
+
+    def test_code_that_repeats_one_thing(self):
+        """Somebody who wants to keep a program busy writes such files. Twice as much code may take twice as long, but not four times."""
+        for piece, times in (("[", 200_000), ("[[", 100_000), ("[=[", 100_000), ("--[[\n", 100_000), ("/*\n", 100_000), ('\\"', 100_000), ("\\'", 100_000), ("(", 100_000), ("f( ", 50_000),
+                             ("timer.Simple( ", 20_000), ("x:SetColor( ", 20_000), ("function ", 50_000), ("function a( ", 20_000), ("AccessorFunc( ", 20_000), ("a, ", 50_000), ("( a, ", 50_000),
+                             ("F%d() ", 50_000), ("x:F%d() ", 50_000), ("ACT_X%d ", 50_000)):
+            with self.subTest(piece=piece):
+                start = time.perf_counter()
+                check_code("".join(piece.replace("%d", str(n)) for n in range(times)))
+                self.assertLess(time.perf_counter() - start, 15)
 
     def test_same_name_different_values(self):
         for code, text in {
