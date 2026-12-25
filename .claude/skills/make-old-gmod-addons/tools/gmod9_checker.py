@@ -8,7 +8,7 @@ import json
 import re
 from pathlib import Path
 
-from lua_reader import KEYWORDS, Report, calls_with_position
+from lua_reader import KEYWORDS, Report, calls_with_position, scripts
 
 DATA = Path(__file__).resolve().parent / "data"
 
@@ -336,7 +336,7 @@ class Gmod9Checker(Report):
         }.items():
             if (lua / name).is_dir():
                 self.add("ERROR", f"lua/{name}/", 0, f"This folder is for GMod 10 and later. {text}. [G9WIKI]")
-        for path in sorted(lua.rglob("*.lua")) if lua.is_dir() else []:
+        for path in scripts(lua, "**/*.lua"):
             self.check_place(path.relative_to(root).as_posix())
         for name, f in files.items():
             for function in ("_OpenScript", "_PlayerGiveSWEP"):

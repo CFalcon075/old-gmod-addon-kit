@@ -365,11 +365,41 @@ class Reading(unittest.TestCase):
         """Somebody who wants to keep a program busy writes such files. Twice as much code may take twice as long, but not four times."""
         for piece, times in (("[", 200_000), ("[[", 100_000), ("[=[", 100_000), ("--[[\n", 100_000), ("/*\n", 100_000), ('\\"', 100_000), ("\\'", 100_000), ("(", 100_000), ("f( ", 50_000),
                              ("timer.Simple( ", 20_000), ("x:SetColor( ", 20_000), ("function ", 50_000), ("function a( ", 20_000), ("AccessorFunc( ", 20_000), ("a, ", 50_000), ("( a, ", 50_000),
-                             ("F%d() ", 50_000), ("x:F%d() ", 50_000), ("ACT_X%d ", 50_000)):
+                             ("F%d() ", 50_000), ("x:F%d() ", 50_000), ("ACT_X%d ", 50_000), ("a b,", 50_000), ("a b,\n", 50_000), ("a,b.c,", 30_000),
+                             ("local x%d = EffectData() y:SetColor( c ) ", 10_000), ("function SWEP.F%d() end self:GetPos() ", 10_000)):
             with self.subTest(piece=piece):
                 start = time.perf_counter()
-                check_code("".join(piece.replace("%d", str(n)) for n in range(times)))
+                check_code("".join(piece.replace("%d", str(n)) for n in range(times)), "v10" if "SWEP" in piece else "12")
                 self.assertLess(time.perf_counter() - start, 15)
+
+    def test_info_file_of_empty_lines(self):
+        for name, target in (("info.txt", "12"), ("ModInfo.txt", "9")):
+            for text in ("\n" * 300_000, " " * 300_000, '"' * 300_000, '"" ' * 100_000, "{" * 300_000, "}  " * 100_000 + "x"):
+                with self.subTest(name=name, text=text[:3]), tempfile.TemporaryDirectory() as folder:
+                    (Path(folder) / name).write_text(text, encoding="utf-8")
+                    start = time.perf_counter()
+                    self.assertTrue(any("Not valid" in p.message for p in problems(folder, target)))
+                    self.assertLess(time.perf_counter() - start, 5)
+
+    def test_folder_with_the_name_of_a_script(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for place in ("lua/x.lua", "lua/autorun/x.lua", "lua/weapons/x.lua", "lua/weapons/y/shared.lua", "lua/effects/x.lua"):
+                (Path(folder) / place).mkdir(parents=True)
+            (Path(folder) / "lua/autorun/x.lua/in_it.lua").write_text("SomethingUnknown()")
+            for target in ("9", "10", "12"):
+                self.assertTrue(any(p.file == "lua/autorun/x.lua/in_it.lua" for p in problems(folder, target)), target)
+
+    def test_long_names_and_long_lists_are_cut(self):
+        found = check_code("X" * 100_000 + "()")
+        self.assertEqual(1, len(found))
+        self.assertLess(len(found[0]), 2100)
+        self.assertIn("XXX ... XXX", found[0])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.lua"
+            path.write_text("".join(f"F{n}()\n" for n in range(check_addon.MOST_PROBLEMS + 1)))
+            found = problems(path, "12")
+            self.assertEqual(check_addon.MOST_PROBLEMS + 1, len(found))
+            self.assertIn("The rest is not in this list", found[-1].message)
 
     def test_same_name_different_values(self):
         for code, text in {
