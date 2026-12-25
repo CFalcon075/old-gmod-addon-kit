@@ -11,7 +11,7 @@ end
 
 function ENT:SpawnFunction( ply, tr, ClassName ) -- expect: SpawnFunction
 	local ent = ents.Create( ClassName )
-	ent:SetColor( Color( 255, 0, 0 ) ) -- expect: SetColor
+	ent:SetColor( Color( 255, 0, 0 ) ) // works on v139 too
 	ent:SetModelScale( 2, 0 ) -- expect: SetModelScale
 	print( ent:GetColor().r ) -- expect: GetColor()
 	local phys = ent:GetPhysicsObject()

@@ -374,11 +374,11 @@ class Checker(Report):
 
             if before == ":":
                 receiver = owner.lower()
-                if t == "SetColor" and len(args) == 1:
+                if t == "SetColor" and len(args) == 1 and self.target < 139:
                     entity_like = receiver in ("self", "ent", "entity", "prop", "weapon", "owner", "ply", "pl", "player", "vehicle", "ragdoll")
-                    message = "SetColor with one colour table is the GMod 13 form. On entities use ent:SetColor( r, g, b, a ). [L13]"
+                    message = "SetColor with one colour table: the game's own files know it on v139, nobody knows since when. ent:SetColor( r, g, b, a ) works on every build. [GAME v139]"
                     if receiver not in effect_vars | panel_vars:  # menu panels do take a colour table
-                        (error if entity_like else warn)(i, message)
+                        (error if entity_like and self.target < 92 else warn)(i, message)  # some Toybox scripts do it, and Toybox came with v92
                 elif t == "GetColor" and not args and owner:
                     if f.text(i + 3) == "." and f.text(i + 4) in ("r", "g", "b", "a"):
                         error(i, "GetColor() returns four numbers, not a table: local r, g, b, a = ent:GetColor(). [L13]")

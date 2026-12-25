@@ -286,7 +286,15 @@ class Builds(unittest.TestCase):
     def test_panels_take_a_colour_table(self):
         self.assertEqual([], check_code("function PANEL:Init() self:SetColor( Color( 1, 2, 3, 4 ) ) end"))
         self.assertEqual([], check_code("local l = vgui.Create( 'DLabel' ) l:SetColor( Color( 1, 2, 3, 4 ) )"))
-        self.assertEqual(1, len(check_code("function ENT:Think() self:SetColor( Color( 1, 2, 3, 4 ) ) end")))
+
+    def test_entities_take_a_colour_table_on_the_last_builds(self):
+        code = "function ENT:Think() self:SetColor( Color( 1, 2, 3, 4 ) ) end"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test.lua"
+            path.write_text(code, encoding="utf-8")
+            self.assertEqual([["ERROR"], ["ERROR"], ["WARNING"], ["WARNING"], [], []],
+                             [[p.level for p in problems(path, build)] for build in ("v32", "v91", "v92", "v138", "v139", "12")])
+        self.assertEqual(1, len(check_code("function ENT:Think() local r = self:GetColor().r end")))  # the other direction still gives four numbers
 
     def test_timer_that_runs_at_once(self):
         self.assertEqual(1, len(check_code("timer.Simple( 1, ent:Remove() )")))
